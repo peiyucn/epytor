@@ -28,7 +28,7 @@ L 是 lint 检查的登记前缀；E 已用于工程管线，代码检查不再�
 | L003 | `final` | 纯逻辑模块不得导入宿主/运行时 API；纯逻辑目录由项目 `Interface` 声明 | 纯逻辑层失去可单测性 | 在纯逻辑目录导入 `vscode`，检查必须失败（`meta/lint/eslint-base.mjs` 的 pureLogicDir 规则） | `npm run lint:code` |
 | L004 | `final` | 禁止显式 `any`：外部数据先在边界解析，再进入内部类型 | 类型边界失守 | 在源码写一个显式 `any`，检查必须失败（`meta/lint/eslint-base.mjs` no-explicit-any） | `npm run lint:code` |
 | L005 | `final` | lint 基线：ESLint recommended + typescript-eslint recommended 全开 | 基础规则被删，检查形同虚设 | 引入一个未使用变量，检查必须失败（`meta/lint/eslint-base.mjs` recommended） | `npm run lint:code` |
-| L006 | `final` | 禁止注释：源码、测试、脚本与配置不得写注释；只有 owner 明确要求时例外 | 注释与代码漂移，agent 误信注释 | 在 lint 覆盖文件加一行注释，检查必须失败（TS/JS/MJS：`meta/lint/eslint-base.mjs`；YAML/shell/CODEOWNERS/gitignore：`meta/lint/check-comments.mjs`） | `npm run lint:code` / `npm run lint:policy` |
+| L006 | `final` | 禁止注释：源码、测试、脚本与配置不得写注释；只有 owner 明确要求时例外。样式模板字符串里的 CSS 块注释同样禁止 | 注释与代码漂移，agent 误信注释 | 在 lint 覆盖文件加一行注释，检查必须失败（TS/JS/MJS 注释及样式模板字符串中的 CSS 块注释：`meta/lint/eslint-base.mjs`；YAML/shell/CODEOWNERS/gitignore：`meta/lint/check-comments.mjs`） | `npm run lint:code` / `npm run lint:policy` |
 | L007 | `final` | 项目专属 ESLint 只能放在项目 `meta/lint/project-eslint.mjs`；项目根不得有 `eslint.config.mjs`；没有专属配置时直接使用共享 `meta/lint/eslint-base.mjs` | 配置散落根目录、项目间漂移 | 在项目根放 `eslint.config.mjs`，或在 `meta/lint/project-eslint.mjs` 之外放项目 ESLint 配置，检查必须失败（`check-project-contract.mjs` L007） | `node meta/scripts/check-project-contract.mjs` |
 
 QG 的负例先写失败场景，再写文件与测试 ID；项目契约校验会检查 `test/policy-lint.test.ts` 和 QG001–QG010。L001–L006 的负例由 `meta/lint/` 的共享实现直接执行；L007 由项目契约校验执行。项目 `meta/lint/project-eslint.mjs` / `scripts/check-policy.mjs` 调用共享实现。执行入口是上表的标准命令，不是 `verify` 泛称；`verify` 只是总入口。不得为了通过而删负例、改入口或让命令空跑。
@@ -37,11 +37,11 @@ QG 的负例先写失败场景，再写文件与测试 ID；项目契约校验�
 
 G1–G8 全部为〔final〕：项目只能加严，不能放宽。
 
-发布前与全面检查时，按以下逐条过一遍。
+发布前与全面检查时，按以下逐条过一遍。发布 PR 的逐项结论与证据写进 PR 说明的「发布前审计」字段。
 
 ### G1｜文档对齐〔final〕
 
-文档与实现、声明一一对应。CHANGELOG 覆盖本版本全部可感知改动。
+文档与实现、声明一一对应。CHANGELOG 以上次发布为基线，覆盖本版本全部用户可感知改动，按固定三类归类，不写过程或内部实现细节。
 
 ### G2｜死代码与残留〔final〕
 

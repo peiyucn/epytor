@@ -32,6 +32,7 @@ secret scanning 的非提供商模式、validity checks、Dependabot 自动升�
 - **发布 PR 的合并方式**：集成分支 → 默认分支的发布 PR 必须用 merge commit，不用 squash。squash 不会让集成分支成为默认分支的祖先，下一次发布 PR 必因历史分叉冲突。
 - **没有集成分支的项目**：发布就是给默认分支打 tag，没有「发布 PR」，仓库合并方式保持**仅 squash**。
 - **代码归属**：AGENTS、规则、检查脚本、CI 由 `.github/CODEOWNERS` 覆盖；PR 须 owner 审阅，Agent 不自合并。
+- **合并权只归 owner**：默认分支（及 `dev`，如有）另设一条只含 `Restrict updates` 的 branch ruleset，bypass 名单只列 owner（`always`），不得列 agent 或仓库角色。agent 可以推分支、开 PR，但不得更新默认分支；owner 审阅后自己合并。由 `node meta/scripts/check-github-policy.mjs` 核对。
 
 ### F6｜直推权限与外部交互〔final〕
 
@@ -47,6 +48,7 @@ owner 保留 fast-forward 直推能力。公开仓库的外部 PR 与 Issue 一�
 | 合并方式 | 有集成分支：squash + merge commit（发布 PR 用 merge commit）；无集成分支：仅 squash | F5 |
 | required checks | ruleset 的 required status checks | E24、F5 |
 | 代码归属 | `.github/CODEOWNERS` | C10、F5 |
+| 合并权 | 独立 branch ruleset：`Restrict updates`，bypass 仅 owner | F5、C10 |
 | 发布 tag | tag ruleset：`v*` | E19 |
 | 发布环境 | environment + 环境级 secret | E4、E20 |
 

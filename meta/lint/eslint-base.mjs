@@ -23,6 +23,11 @@ const noComments = {
               })
             }
           },
+          TemplateElement(node) {
+            if (/\/\*[\s\S]*?\*\//.test(node.value?.raw ?? '')) {
+              context.report({ node, messageId: 'forbidden' })
+            }
+          },
         }
       },
     },

@@ -61,6 +61,7 @@
    - 功能跑通后，先整理一轮重构方案：收敛实现、去重、删死代码、重写命名与注释；
    - 先与 owner 讨论、确认后再执行；
    - 重构行为不变，`verify` 保持全绿，且与功能分开提交。
+   - 把方案链接/结论或「不适用：理由」写进 PR 说明的「重构方案」；发版前在 [release.md](release.md) 的「发布前审计」再确认。
    - 调用：[principles/laziness-protocol.md](../principles/laziness-protocol.md)、[principles/sequence-verifiable-units.md](../principles/sequence-verifiable-units.md)。
    - 证据：重构方案、owner 确认。
 
@@ -71,6 +72,10 @@
    - 调用：[principles/sequence-verifiable-units.md](../principles/sequence-verifiable-units.md)。
    - 证据：下一片计划和验收用例。
 
+10. **收尾**
+    - 按 [rules/engineering.md](../rules/engineering.md) 的「任务收尾」执行：清理本地/远端已合并分支、临时 worktree、TEMP 与后台进程，并运行 `node meta/scripts/check-closeout.mjs`；
+    - 证据：收尾检查输出。
+
 ## 输出
 
 ```text
@@ -80,6 +85,7 @@
 重构方案：
 未验证/风险：
 下一片：
+收尾：
 ```
 
 ## 停止 / 询问

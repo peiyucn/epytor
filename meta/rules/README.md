@@ -12,7 +12,7 @@
 | [repo-settings.md](repo-settings.md) | F 仓库设置、GitHub 控制映射 |
 | [verification.md](verification.md) | QG 质量门禁、L 代码检查、G 代码审计 |
 
-共享 lint 实现：[lint/eslint-base.mjs](../lint/eslint-base.mjs)、[lint/check-comments.mjs](../lint/check-comments.mjs)。
+共享 lint 实现：[lint/eslint-base.mjs](../lint/eslint-base.mjs)、[lint/check-comments.mjs](../lint/check-comments.mjs)、[lint/check-pr-body.mjs](../lint/check-pr-body.mjs)、[lint/check-changelog.mjs](../lint/check-changelog.mjs)。
 
 ## 2. 规则级别
 

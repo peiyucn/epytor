@@ -10,7 +10,7 @@ meta-repo 根 `README.md` 的项目清单中档位为全量的仓库共用的流
 |---|---|---|---|---|
 | dsh-launcher-panel | main | `typecheck` → `test` → `build` → `package` | `publish`（vsce + GitHub Release） | — |
 | epytor | main | `typecheck` → `test` → `build` → `package` | `publish`（vsce + GitHub Release） | — |
-| dsh-sparrow | main | `typecheck` → `build` → `test` → `package` | `publish`（npm；不建 Release） | `deploy`（`market.yml`，发布 `dsh.pyai.site`） |
+| dsh-sparrow | main | `typecheck` → `build` → `test` → `package` | `publish`（npm + GitHub Release） | `deploy`（`market.yml`，发布 `dsh.pyai.site`） |
 | pyai.site | main | `typecheck` | `deploy`（build + Pages，push main 即部署） | `sync`（`daily-sync.yml`，cron） |
 
 有测试的仓库，test job 须输出报告。发布工作流统一命名 `publish.yml`。无 CI 的仓库不列入本表。
@@ -73,7 +73,7 @@ environment 设置按 [repo-settings.md](repo-settings.md) 的 GitHub 控制映�
 
 一个 commit 只做一件事。描述用中文，保留英文类型前缀。
 
-PR 说明写清：改了什么、为什么、没改什么、证据、风险、未验证项。
+PR 说明按固定字段写清：为什么、改了什么、没改什么、证据、风险、未验证项、Playbook、重构方案、发布前审计。`Playbook` 填本次 route 命中的路径；`重构方案` 填方案链接/结论，或「不适用：理由」；`发布前审计` 在发布 PR 填 meta 来源提交、G1–G8 逐项证据、安全/CodeQL 结果、owner 当次确认（含临时授权范围），非发布 PR 写「不适用」。`meta/lint/check-pr-body.mjs` 在项目现有 CI 检查中校验字段非空；内容质量仍由 review 判断。
 
 ### E11｜推送前置条件〔final〕
 
@@ -91,13 +91,15 @@ push 后立即查询一次未处理的 Dependabot 告警，确认清零才继续
 
 tag 前须确认 CodeQL default setup 已扫过本轮 main 提交（查 `code-scanning/analyses` 的 `commit_sha`），未扫过则等扫描完成再发；不得用上一次 main 的扫描代替本轮。
 
+发布 workflow 必须在 `npm publish` 前用环境级只读凭据再次确认：`code-scanning/analyses` 中存在 `commit_sha` 等于待发布提交（`GITHUB_SHA`）且无错误的 CodeQL analysis；不存在、只有旧提交或查询失败即中止。告警计数须在确认本轮 analysis 之后执行。
+
 ### E14｜发布前审计〔final〕
 
-按 G 段逐条过一遍。
+按 G 段逐条过一遍。结果与证据写进发布 PR 的「发布前审计」字段，不另建文件。
 
 ### E15｜准备发布内容〔final〕
 
-两份 CHANGELOG 加新版本条目，改版本号文件，README 有功能变更则同步。多包仓库按包各自维护。
+两份 CHANGELOG 以该包上一个已发布版本为基线，只写「上次发布 → 本次」的净用户可感知变化，固定按「新增功能 / 缺陷修复 / 体验优化」三类，写法见 [playbooks/release.md](../playbooks/release.md) 的“文档写法”；无用户可感知的变化只写固定句。改版本号文件，README 有功能变更则同步。多包仓库按包各自维护。
 
 ### E16｜合并并推送〔final〕
 
@@ -125,7 +127,7 @@ tag 前须确认 CodeQL default setup 已扫过本轮 main 提交（查 `code-sc
 
 ### E19｜打 tag 并推送〔interface〕
 
-一律用 annotated tag 并附说明。push 默认分支即部署、不使用版本号的站点不适用本条。
+一律用 annotated tag 并附说明。说明用 `git tag -a --cleanup=verbatim -F <说明文件>` 创建，保留以 `#` 开头的双语小标题。发布 workflow 在 `npm publish` 成功后为同一 tag 创建 GitHub Release（正文取该版本中英 CHANGELOG，预发布版本标 prerelease；已存在的 Release 不覆盖）。没有对应 GitHub Release，不算发布完成。push 默认分支即部署、不使用版本号的站点不适用本条。
 
 tag 提交须在默认分支上；发布工作流须对此做 fail-closed 校验（不在默认分支即中止），不靠人工核对。
 
@@ -139,13 +141,13 @@ tag 提交须在默认分支上；发布工作流须对此做 fail-closed 校验
 
 已发布的版本与 tag 不得覆盖、不得移动。出错只能发新版本修正，且须重新执行 E17 的确认。
 
-发布完成后切回 `dev` 继续开发。单分支项目不适用。
+发布完成后切回 `dev` 继续开发。单分支项目不适用。发布后按「任务收尾」核对 GitHub Release 存在、预发布标记正确，并清理分支、worktree 与临时目录。
 
 ### E22｜依赖维护〔final〕
 
 依赖升级一律手动执行，自动升级按 F3 保持关闭。
 
-运行时依赖或产物依赖单独发补丁版，不与其他改动合并；纯 devDependencies 可并入下个版本。依赖不进产物时 CHANGELOG 写明「无用户可感知的变化」。
+运行时依赖或产物依赖单独发补丁版，不与其他改动合并；纯 devDependencies 可并入下个版本。依赖不进产物或升级没有用户可感知变化时，CHANGELOG 只写「无用户可感知的变化」，不写依赖名、版本号或内部原因。
 
 ### E23｜坏版本处理〔final〕
 
@@ -175,3 +177,7 @@ agent 的一次性产物——临时脚本、PR 描述草稿、配置备份、�
 
 - 不放 `/tmp`：那是整机共享目录，产物与仓库无关、无法追溯，容易和其他会话的文件混在一起。
 - 临时 worktree 用 `git worktree remove` 收尾，不要 `rm -rf`，否则会留下失效的 worktree 记录。
+
+### 任务收尾〔final〕
+
+任务结束前，从 meta-repo 根目录运行 `node meta/scripts/check-closeout.mjs`，确认全部全量项目：工作区干净、当前在默认分支、本地与远端分支都只有默认分支、没有额外 worktree。脚本只报告不删除；不通过不算完成。已合并的本地分支用 `git branch -d` 删除，远端引用用 `git fetch --prune` 清理，临时 worktree 用 `git worktree remove`。关闭但未合并的分支是否删除由 owner 决定；保留要写原因。各任务 playbook 的最后一步执行本项。
