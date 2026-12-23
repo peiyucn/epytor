@@ -14,7 +14,31 @@ export const REQUIRED_SECTIONS = [
 ]
 
 function withoutHtmlComments(markdown) {
-  return markdown.replace(/\r\n?/g, '\n').replace(/<!--[\s\S]*?-->/g, '')
+  const source = markdown.replace(/\r\n?/g, '\n')
+  let output = ''
+  let index = 0
+  let commentStart = -1
+  while (index < source.length) {
+    if (commentStart !== -1) {
+      const end = source.indexOf('-->', index)
+      if (end === -1) {
+        output += source.slice(commentStart)
+        break
+      }
+      commentStart = -1
+      index = end + 3
+      continue
+    }
+    const start = source.indexOf('<!--', index)
+    if (start === -1) {
+      output += source.slice(index)
+      break
+    }
+    output += source.slice(index, start)
+    commentStart = start
+    index = start + 4
+  }
+  return output
 }
 
 export function checkPrBody(markdown) {
