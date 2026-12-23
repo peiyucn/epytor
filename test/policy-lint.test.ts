@@ -57,8 +57,40 @@ const BASE_FILES: Record<string, string> = {
     '| epytor.beta | true | beta |',
     '',
   ].join('\n'),
-  'CHANGELOG.md': '# Changelog\n\nEnglish: [CHANGELOG.zh-CN.md](CHANGELOG.zh-CN.md)\n\n## [1.2.3] - 2026-01-01\n\n- fixture\n',
-  'CHANGELOG.zh-CN.md': '# 更新日志\n\n中文: [CHANGELOG.md](CHANGELOG.md)\n\n## [1.2.3] - 2026-01-01\n\n- fixture\n',
+  'CHANGELOG.md': [
+    '# Changelog',
+    '',
+    'English: [CHANGELOG.zh-CN.md](CHANGELOG.zh-CN.md)',
+    '',
+    '## [1.2.3] - 2026-01-01',
+    '',
+    '### Added',
+    '- fixture added.',
+    '',
+    '### Fixed',
+    '- fixture fixed.',
+    '',
+    '### Improved',
+    '- fixture improved.',
+    '',
+  ].join('\n'),
+  'CHANGELOG.zh-CN.md': [
+    '# 更新日志',
+    '',
+    '中文: [CHANGELOG.md](CHANGELOG.md)',
+    '',
+    '## [1.2.3] - 2026-01-01',
+    '',
+    '### 新增功能',
+    '- 新增夹具。',
+    '',
+    '### 缺陷修复',
+    '- 修复夹具。',
+    '',
+    '### 体验优化',
+    '- 优化夹具。',
+    '',
+  ].join('\n'),
   'meta/rules/engineering.md': [
     '# engineering',
     '',
@@ -166,6 +198,21 @@ describe('repository policy', () => {
         line.startsWith('QG005'),
       ),
     ).toBe(true)
+  })
+
+  it('QG005 CHANGELOG 缺少分类 应该 失败', () => {
+    const changelog = BASE_FILES['CHANGELOG.zh-CN.md'].replace('### 新增功能\n- 新增夹具。\n\n', '')
+    expect(violations({ 'CHANGELOG.zh-CN.md': changelog }).some((line) => line.startsWith('QG005'))).toBe(true)
+  })
+
+  it('QG005 CHANGELOG 漏语言 应该 失败', () => {
+    const root = makeRepo()
+    try {
+      rmSync(join(root, 'CHANGELOG.zh-CN.md'))
+      expect(checkRepository(root).some((line) => line.startsWith('QG005'))).toBe(true)
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
   })
 
   it('QG006 verify 去掉 lint 应该 失败', () => {
