@@ -13,30 +13,24 @@ export const REQUIRED_SECTIONS = [
   '发布前审计',
 ]
 
+const HTML_COMMENT_START = '<!--'
+const HTML_COMMENT_END = '-->'
+
 function withoutHtmlComments(markdown) {
   const source = markdown.replace(/\r\n?/g, '\n')
   let output = ''
-  let index = 0
-  let commentStart = -1
-  while (index < source.length) {
-    if (commentStart !== -1) {
-      const end = source.indexOf('-->', index)
-      if (end === -1) {
-        output += source.slice(commentStart)
-        break
-      }
-      commentStart = -1
-      index = end + 3
-      continue
-    }
-    const start = source.indexOf('<!--', index)
+  let cursor = 0
+  while (cursor < source.length) {
+    const start = source.indexOf(HTML_COMMENT_START, cursor)
     if (start === -1) {
-      output += source.slice(index)
-      break
+      return output + source.slice(cursor)
     }
-    output += source.slice(index, start)
-    commentStart = start
-    index = start + 4
+    const end = source.indexOf(HTML_COMMENT_END, start + HTML_COMMENT_START.length)
+    if (end === -1) {
+      return output + source.slice(cursor)
+    }
+    output += source.slice(cursor, start)
+    cursor = end + HTML_COMMENT_END.length
   }
   return output
 }
