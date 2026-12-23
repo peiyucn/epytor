@@ -57,6 +57,10 @@
    - 调用：[rules/engineering.md](../rules/engineering.md) E8、E10；[skills/github/SKILL.md](../skills/github/SKILL.md)；合并前 required checks + owner 批准。
    - 证据：review verdict、PR 说明。
 
+8. **收尾**
+   - 按 [rules/engineering.md](../rules/engineering.md) 的「任务收尾」执行：清理本地/远端已合并分支、临时 worktree、TEMP 与后台进程，并运行 `node meta/scripts/check-closeout.mjs`；
+   - 证据：收尾检查输出。
+
 ## 边界
 
 - 重构中发现新功能/真 bug：**拆出去**，先完成结构变更；
@@ -72,6 +76,7 @@
 reader-load 变化：
 拆出去的事项：
 未验证/风险：
+收尾：
 ```
 
 ## 停止 / 询问

@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { checkChangelog } from '../meta/lint/check-changelog.mjs'
 import { checkNoComments } from '../meta/lint/check-comments.mjs'
 
 const E24_JOBS = new Set(['typecheck', 'test', 'build', 'package', 'publish', 'deploy', 'sync'])
@@ -138,11 +139,16 @@ export function checkRepository(root) {
       fail('QG003', 'engines.vscode (' + engines + ') must use a caret while @types/vscode (' + types + ') stays exact at the same version')
     }
 
-    if (exists(root, 'CHANGELOG.md') && exists(root, 'CHANGELOG.zh-CN.md')) {
+    if (exists(root, 'CHANGELOG.md') || exists(root, 'CHANGELOG.zh-CN.md')) {
       for (const file of ['CHANGELOG.md', 'CHANGELOG.zh-CN.md']) {
-        if (firstVersion(read(root, file)) !== pkg.version) {
+        if (exists(root, file) && firstVersion(read(root, file)) !== pkg.version) {
           fail('QG005', file + ' has no latest entry for package.json version ' + pkg.version)
         }
+      }
+      const en = exists(root, 'CHANGELOG.md') ? read(root, 'CHANGELOG.md') : ''
+      const zh = exists(root, 'CHANGELOG.zh-CN.md') ? read(root, 'CHANGELOG.zh-CN.md') : ''
+      for (const issue of checkChangelog({ en, zh, version: pkg.version })) {
+        fail('QG005', 'CHANGELOG structure: ' + issue)
       }
     }
 

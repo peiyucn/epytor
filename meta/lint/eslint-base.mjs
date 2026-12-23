@@ -23,6 +23,14 @@ const noComments = {
               })
             }
           },
+          TemplateElement(node) {
+            if (node !== node.parent.quasis[0]) return
+            const raw = node.parent.quasis.map((quasi) => quasi.value.raw).join('')
+            const hasCssDeclaration = /\{[\s\S]*?:[\s\S]*?;/.test(raw)
+            if (hasCssDeclaration && /\/\*[\s\S]*?\*\//.test(raw)) {
+              context.report({ node, messageId: 'forbidden' })
+            }
+          },
         }
       },
     },
