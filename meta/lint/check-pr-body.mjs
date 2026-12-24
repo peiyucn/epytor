@@ -15,31 +15,59 @@ export const REQUIRED_SECTIONS = [
 
 const HTML_COMMENT_START = '<!--'
 const HTML_COMMENT_END = '-->'
+const BLOCK_HTML_COMMENT_START = /^ {0,3}<!--/
+const FENCE_START = /^ {0,3}(`{3,}|~{3,})/
+const FENCE_END = /^ {0,3}(`{3,}|~{3,})[ \t]*$/
 
-function withoutHtmlComments(markdown) {
-  const source = markdown.replace(/\r\n?/g, '\n')
-  let output = ''
-  let cursor = 0
-  while (cursor < source.length) {
-    const start = source.indexOf(HTML_COMMENT_START, cursor)
-    if (start === -1) {
-      return output + source.slice(cursor)
-    }
-    const end = source.indexOf(HTML_COMMENT_END, start + HTML_COMMENT_START.length)
-    if (end === -1) {
-      return output + source.slice(cursor)
-    }
-    output += source.slice(cursor, start)
-    cursor = end + HTML_COMMENT_END.length
+function fenceOpening(line) {
+  return FENCE_START.exec(line)?.[1] ?? ''
+}
+
+function fenceClosing(line, fence) {
+  const marker = FENCE_END.exec(line)?.[1]
+  return Boolean(marker) && marker[0] === fence[0] && marker.length >= fence.length
+}
+
+function stripBlockComments(line, inComment) {
+  let text = line
+  if (inComment) {
+    const end = text.indexOf(HTML_COMMENT_END)
+    if (end === -1) return { text: '', inComment: true }
+    text = text.slice(end + HTML_COMMENT_END.length)
   }
-  return output
+  while (BLOCK_HTML_COMMENT_START.test(text)) {
+    const start = text.indexOf(HTML_COMMENT_START) + HTML_COMMENT_START.length
+    const end = text.indexOf(HTML_COMMENT_END, start)
+    if (end === -1) return { text: '', inComment: true }
+    text = text.slice(end + HTML_COMMENT_END.length)
+  }
+  return { text, inComment: false }
 }
 
 export function checkPrBody(markdown) {
   const issues = []
   const sections = new Map()
   let current = ''
-  for (const line of withoutHtmlComments(markdown).split('\n')) {
+  let fence = ''
+  let inComment = false
+  for (const line of markdown.replace(/\r\n?/g, '\n').split('\n')) {
+    if (fence) {
+      if (current) sections.get(current).push(line)
+      if (fenceClosing(line, fence)) fence = ''
+      continue
+    }
+    if (inComment || BLOCK_HTML_COMMENT_START.test(line)) {
+      const stripped = stripBlockComments(line, inComment)
+      inComment = stripped.inComment
+      if (current && stripped.text.trim() !== '') sections.get(current).push(stripped.text)
+      continue
+    }
+    const opening = fenceOpening(line)
+    if (opening) {
+      fence = opening
+      if (current) sections.get(current).push(line)
+      continue
+    }
     const heading = /^##\s+(.+?)\s*$/.exec(line)
     if (heading) {
       current = heading[1].trim()
